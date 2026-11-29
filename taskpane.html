@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change Case</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  body{font-family:"Segoe UI",Arial,sans-serif;margin:0;padding:14px;color:#222;font-size:13px}
+  h1{font-size:16px;margin:0 0 4px}
+  p.sub{margin:0 0 12px;color:#666}
+  button.opt{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border:1px solid #c8c8c8;
+    background:#fff;border-radius:4px;cursor:pointer;font-size:13px}
+  button.opt:hover{background:#eaf4ee;border-color:#217346}
+  button.opt b{display:block;font-size:14px;color:#217346}
+  button.opt span{color:#666;font-size:12px}
+  #status{margin-top:10px;min-height:18px;font-size:12px}
+  .ok{color:#217346}.err{color:#b00020}
+</style>
+</head>
+<body>
+<h1>Change Case</h1>
+<p class="sub">Select cells, then pick a case.</p>
+
+<button class="opt" data-mode="upper"><b>UPPERCASE</b><span>ALL LETTERS CAPITALIZED</span></button>
+<button class="opt" data-mode="lower"><b>lowercase</b><span>all letters in small case</span></button>
+<button class="opt" data-mode="sentence"><b>Sentence case</b><span>First letter of each sentence capitalized</span></button>
+<button class="opt" data-mode="title"><b>Title Case</b><span>First letter of each word capitalized</span></button>
+<button class="opt" data-mode="toggle"><b>tOGGLE cASE</b><span>Swaps uppercase to lowercase and vice versa</span></button>
+
+<div id="status"></div>
+
+<script>
+function toUpper(s){return s.toUpperCase();}
+function toLower(s){return s.toLowerCase();}
+function toSentence(s){
+  s = s.toLowerCase();
+  // capitalize first letter of the text and first letter after . ! ? or line break
+  return s.replace(/(^\s*|[.!?]\s+|[\r\n]+\s*)(\p{L})/gu, (m,pre,ch)=>pre+ch.toUpperCase());
+}
+function toTitle(s){
+  // first letter after start, whitespace, or - ( / " is capitalized; apostrophes don't start new words
+  return s.toLowerCase().replace(/(^|[\s\-\(\/"“])(\p{L})/gu, (m,pre,ch)=>pre+ch.toUpperCase());
+}
+function toToggle(s){
+  let out="";
+  for(const ch of s){
+    const u=ch.toUpperCase(), l=ch.toLowerCase();
+    out += ch===u && ch!==l ? l : (ch===l && ch!==u ? u : ch);
+  }
+  return out;
+}
+const fns={upper:toUpper,lower:toLower,sentence:toSentence,title:toTitle,toggle:toToggle};
+
+function setStatus(msg,cls){const e=document.getElementById("status");e.textContent=msg;e.className=cls||"";}
+
+async function apply(mode){
+  try{
+    await Excel.run(async ctx=>{
+      const sel=ctx.workbook.getSelectedRange();
+      const used=sel.getUsedRangeOrNullObject(true);
+      used.load(["values","formulas","rowCount","columnCount","isNullObject"]);
+      await ctx.sync();
+      if(used.isNullObject){setStatus("Selection is empty.","err");return;}
+      const fn=fns[mode];
+      let changed=0, skipped=0;
+      for(let r=0;r<used.rowCount;r++){
+        for(let c=0;c<used.columnCount;c++){
+          const v=used.values[r][c], f=used.formulas[r][c];
+          if(typeof v!=="string"||v==="") continue;
+          if(typeof f==="string" && f.startsWith("=")){skipped++;continue;}
+          const nv=fn(v);
+          if(nv!==v){used.getCell(r,c).values=[[nv]];changed++;}
+        }
+      }
+      await ctx.sync();
+      setStatus(changed+" cell(s) updated"+(skipped?(" • "+skipped+" formula cell(s) skipped"):"")+".","ok");
+    });
+  }catch(e){setStatus("Error: "+e.message,"err");}
+}
+
+Office.onReady(info=>{
+  if(info.host!==Office.HostType.Excel){setStatus("Open this add-in in Excel.","err");return;}
+  document.querySelectorAll("button.opt").forEach(b=>b.addEventListener("click",()=>apply(b.dataset.mode)));
+});
+</script>
+</body>
+</html>

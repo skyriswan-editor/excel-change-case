@@ -1,0 +1,8 @@
+{
+  "name": "change-case-addin",
+  "version": "1.0.0",
+  "scripts": {
+    "certs": "npx office-addin-dev-certs install",
+    "start": "npx http-server . -p 3000 -S -C %USERPROFILE%/.office-addin-dev-certs/localhost.crt -K %USERPROFILE%/.office-addin-dev-certs/localhost.key --cors -c-1"
+  }
+}

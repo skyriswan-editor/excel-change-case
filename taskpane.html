@@ -54,34 +54,60 @@ const fns={upper:toUpper,lower:toLower,sentence:toSentence,title:toTitle,toggle:
 
 function setStatus(msg,cls){const e=document.getElementById("status");e.textContent=msg;e.className=cls||"";}
 
-async function apply(mode){
-  try{
-    await Excel.run(async ctx=>{
-      const sel=ctx.workbook.getSelectedRange();
-      const used=sel.getUsedRangeOrNullObject(true);
-      used.load(["values","formulas","rowCount","columnCount","isNullObject"]);
+let busy = false;
+async function apply(mode) {
+  if (busy || !fns[mode]) return;
+  busy = true;
+  const buttons = document.querySelectorAll('button.opt');
+  buttons.forEach(b => b.disabled = true);
+  setStatus('Processing selected cells... (v1.0.1)', 'ok');
+  try {
+    if (!Office.context.requirements.isSetSupported('ExcelApi', '1.9')) {
+      throw new Error('ExcelApi 1.9 is required. Please update Excel.');
+    }
+    await Excel.run(async ctx => {
+      const selected = ctx.workbook.getSelectedRange();
+      selected.load('address');
+      const text = selected.getSpecialCellsOrNullObject('Constants', 'Text');
       await ctx.sync();
-      if(used.isNullObject){setStatus("Selection is empty.","err");return;}
-      const fn=fns[mode];
-      let changed=0, skipped=0;
-      for(let r=0;r<used.rowCount;r++){
-        for(let c=0;c<used.columnCount;c++){
-          const v=used.values[r][c], f=used.formulas[r][c];
-          if(typeof v!=="string"||v==="") continue;
-          if(typeof f==="string" && f.startsWith("=")){skipped++;continue;}
-          const nv=fn(v);
-          if(nv!==v){used.getCell(r,c).values=[[nv]];changed++;}
+      if (text.isNullObject) {
+        setStatus('0 cells updated. No text constants in ' + selected.address + '.', 'ok');
+        return;
+      }
+      const areas = text.areas;
+      areas.load('items/values,items/rowCount,items/columnCount');
+      await ctx.sync();
+      let changed = 0, unchanged = 0;
+      for (const area of areas.items) {
+        for (let r = 0; r < area.rowCount; r++) {
+          for (let c = 0; c < area.columnCount; c++) {
+            const value = area.values[r][c];
+            if (typeof value !== 'string' || value === '') continue;
+            const next = fns[mode](value);
+            if (next === value) { unchanged++; continue; }
+            // Explicit text entry avoids interpreting text as a formula, date or number.
+            area.getCell(r, c).values = [["'" + next]];
+            changed++;
+          }
         }
       }
       await ctx.sync();
-      setStatus(changed+" cell(s) updated"+(skipped?(" • "+skipped+" formula cell(s) skipped"):"")+".","ok");
+      setStatus(changed + ' cell(s) updated. ' + unchanged +
+        ' already correct. Range: ' + selected.address + ' (v1.0.1)', 'ok');
     });
-  }catch(e){setStatus("Error: "+e.message,"err");}
+  } catch (e) {
+    setStatus('Error: ' + (e.code ? e.code + ' — ' : '') + (e.message || String(e)), 'err');
+    console.error(e);
+  } finally {
+    busy = false;
+    buttons.forEach(b => b.disabled = false);
+  }
 }
 
 Office.onReady(info=>{
   if(info.host!==Office.HostType.Excel){setStatus("Open this add-in in Excel.","err");return;}
   document.querySelectorAll("button.opt").forEach(b=>b.addEventListener("click",()=>apply(b.dataset.mode)));
+  setStatus("Ready • v1.0.1", "ok");
 });
 </script>
 </body>

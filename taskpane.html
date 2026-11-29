@@ -16,6 +16,13 @@
   button.opt span{color:#666;font-size:12px}
   #status{margin-top:10px;min-height:18px;font-size:12px}
   .ok{color:#217346}.err{color:#b00020}
+  .align-section{border-top:1px solid #ddd;margin-top:14px;padding-top:12px}
+  .align-section h2{font-size:14px;margin:0 0 8px;color:#217346}
+  .align-section p{margin:8px 0 5px;color:#666;font-size:12px}
+  .align-row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .align-row button{padding:8px 3px;border:1px solid #c8c8c8;border-radius:4px;background:white;color:#217346;cursor:pointer;font-size:12px}
+  .align-row button:hover{background:#eaf4ee;border-color:#217346}
+  button:disabled{opacity:.5;cursor:wait}
 </style>
 </head>
 <body>
@@ -28,7 +35,27 @@
 <button class="opt" data-mode="title"><b>Title Case</b><span>First letter of each word capitalized</span></button>
 <button class="opt" data-mode="toggle"><b>tOGGLE cASE</b><span>Swaps uppercase to lowercase and vice versa</span></button>
 
-<div id="status"></div>
+<section class="align-section" aria-label="Cell alignment">
+<h2>Alignment</h2>
+<p>Horizontal alignment</p>
+<div class="align-row">
+<button data-axis="horizontal" data-align="Left">Left</button>
+<button data-axis="horizontal" data-align="Center">Center</button>
+<button data-axis="horizontal" data-align="Right">Right</button>
+</div>
+<p>Vertical alignment</p>
+<div class="align-row">
+<button data-axis="vertical" data-align="Top">Top</button>
+<button data-axis="vertical" data-align="Center">Middle</button>
+<button data-axis="vertical" data-align="Bottom">Bottom</button>
+</div>
+<p>Text wrapping</p>
+<div class="align-row">
+<button data-wrap="true">Wrap text</button>
+<button data-wrap="false">Unwrap</button>
+</div>
+</section>
+<div id="status" role="status" aria-live="polite"></div>
 
 <script>
 function toUpper(s){return s.toUpperCase();}
@@ -58,9 +85,9 @@ let busy = false;
 async function apply(mode) {
   if (busy || !fns[mode]) return;
   busy = true;
-  const buttons = document.querySelectorAll('button.opt');
+  const buttons = document.querySelectorAll('button');
   buttons.forEach(b => b.disabled = true);
-  setStatus('Processing selected cells... (v1.0.1)', 'ok');
+  setStatus('Processing selected cells... (v1.0.2)', 'ok');
   try {
     if (!Office.context.requirements.isSetSupported('ExcelApi', '1.9')) {
       throw new Error('ExcelApi 1.9 is required. Please update Excel.');
@@ -93,7 +120,35 @@ async function apply(mode) {
       }
       await ctx.sync();
       setStatus(changed + ' cell(s) updated. ' + unchanged +
-        ' already correct. Range: ' + selected.address + ' (v1.0.1)', 'ok');
+        ' already correct. Range: ' + selected.address + ' (v1.0.2)', 'ok');
+    });
+  } catch (e) {
+    setStatus('Error: ' + (e.code ? e.code + ' — ' : '') + (e.message || String(e)), 'err');
+    console.error(e);
+  } finally {
+    busy = false;
+    buttons.forEach(b => b.disabled = false);
+  }
+}
+
+async function align(button) {
+  if (busy) return;
+  busy = true;
+  const buttons = document.querySelectorAll('button');
+  buttons.forEach(b => b.disabled = true);
+  try {
+    await Excel.run(async ctx => {
+      const selected = ctx.workbook.getSelectedRange();
+      selected.load('address');
+      if (button.dataset.axis === 'horizontal') {
+        selected.format.horizontalAlignment = button.dataset.align;
+      } else if (button.dataset.axis === 'vertical') {
+        selected.format.verticalAlignment = button.dataset.align;
+      } else if (button.dataset.wrap !== undefined) {
+        selected.format.wrapText = button.dataset.wrap === 'true';
+      }
+      await ctx.sync();
+      setStatus(button.textContent + ' applied to ' + selected.address + '.', 'ok');
     });
   } catch (e) {
     setStatus('Error: ' + (e.code ? e.code + ' — ' : '') + (e.message || String(e)), 'err');
@@ -107,7 +162,8 @@ async function apply(mode) {
 Office.onReady(info=>{
   if(info.host!==Office.HostType.Excel){setStatus("Open this add-in in Excel.","err");return;}
   document.querySelectorAll("button.opt").forEach(b=>b.addEventListener("click",()=>apply(b.dataset.mode)));
-  setStatus("Ready • v1.0.1", "ok");
+  document.querySelectorAll(".align-row button").forEach(b=>b.addEventListener("click",()=>align(b)));
+  setStatus("Ready • v1.0.2", "ok");
 });
 </script>
 </body>

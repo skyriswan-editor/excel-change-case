@@ -5,17 +5,17 @@
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
   xsi:type="TaskPaneApp">
   <Id>7c1f4a52-3b8e-4d6a-9a10-5e2b8c0d1f37</Id>
-  <Version>1.0.1.0</Version>
+  <Version>1.0.2.0</Version>
   <ProviderName>Change Case</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Change Case"/>
-  <Description DefaultValue="Change text case of selected cells: UPPER, lower, Sentence, Title, tOGGLE."/>
+  <Description DefaultValue="Change text case and alignment of selected cells."/>
   <IconUrl DefaultValue="https://skyriswan-editor.github.io/excel-change-case/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://skyriswan-editor.github.io/excel-change-case/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://skyriswan-editor.github.io/excel-change-case/taskpane.html?v=1.0.1"/>
+  <SupportUrl DefaultValue="https://skyriswan-editor.github.io/excel-change-case/taskpane.html?v=1.0.2"/>
   <AppDomains><AppDomain>https://skyriswan-editor.github.io</AppDomain></AppDomains>
   <Hosts><Host Name="Workbook"/></Hosts>
-  <DefaultSettings><SourceLocation DefaultValue="https://skyriswan-editor.github.io/excel-change-case/taskpane.html?v=1.0.1"/></DefaultSettings>
+  <DefaultSettings><SourceLocation DefaultValue="https://skyriswan-editor.github.io/excel-change-case/taskpane.html?v=1.0.2"/></DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
     <Hosts>
@@ -60,13 +60,13 @@
         <bt:Image id="Icon32" DefaultValue="https://skyriswan-editor.github.io/excel-change-case/assets/icon-32.png"/>
         <bt:Image id="Icon80" DefaultValue="https://skyriswan-editor.github.io/excel-change-case/assets/icon-80.png"/>
       </bt:Images>
-      <bt:Urls><bt:Url id="Url" DefaultValue="https://skyriswan-editor.github.io/excel-change-case/taskpane.html?v=1.0.1"/></bt:Urls>
+      <bt:Urls><bt:Url id="Url" DefaultValue="https://skyriswan-editor.github.io/excel-change-case/taskpane.html?v=1.0.2"/></bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Title" DefaultValue="Change Case"/>
         <bt:String id="Group" DefaultValue="Text Tools"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="Desc" DefaultValue="Change the text case of the selected cells."/>
+        <bt:String id="Desc" DefaultValue="Change the text case and alignment of selected cells."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>
